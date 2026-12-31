@@ -21,8 +21,10 @@
 #include "MLModelRunner/ONNXModelRunner/onnx.h"
 #include "MLModelRunner/ONNXModelRunner/utils.h"
 
+#include <cstdint>
 #include <stdio.h>
 #include <string>
+#include <vector>
 
 namespace MLBridge {
 /// Agent is a wrapper around the ONNXModel class, interfaces with the
@@ -34,6 +36,10 @@ public:
   Agent(std::string model_path);
   /// Runs the ONNX model on the input Observation and returns the output
   unsigned computeAction(Observation &obs);
+  /// Runs the ONNX model and returns a vector action (multi-discrete or scalar)
+  std::vector<int64_t>
+  computeMultiAction(Observation &obs,
+                     const std::vector<size_t> &headSizes = {});
 };
 } // namespace MLBridge
 

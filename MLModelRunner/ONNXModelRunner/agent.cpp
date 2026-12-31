@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numeric>
+#include <iostream>
 
 namespace MLBridge {
 
@@ -44,6 +46,50 @@ unsigned Agent::computeAction(Observation &input) {
            : model_output) { std::cout << e << " "; } std::cout
       << "\nmax value and index are " << *max << " " << argmaxVal << "\n";);
   return argmaxVal;
+}
+
+std::vector<int64_t>
+Agent::computeMultiAction(Observation &input,
+                          const std::vector<size_t> &headSizes) {
+  assert(input.size() > 0);
+  llvm::SmallVector<float, 100> model_input(input.begin(), input.end());
+  llvm::SmallVector<float, 100> model_output;
+
+  this->model->run(model_input, model_output);
+
+  std::vector<int64_t> actions;
+  if (!headSizes.empty()) {
+    size_t totalExpected = 0;
+    for (size_t sz : headSizes)
+      totalExpected += sz;
+    if (model_output.size() >= totalExpected) {
+      size_t offset = 0;
+      for (size_t sz : headSizes) {
+        // if (sz == 600) {
+        //   std::cerr << "ONNX node_logits: ";
+        //   for (size_t i = 0; i < sz; i++)
+        //     std::cerr << model_output[offset + i] << (i + 1 < sz ? " " : "\n");
+        // }
+        auto beginIt = model_output.begin() + offset;
+        auto endIt = beginIt + sz;
+        auto maxIt = std::max_element(beginIt, endIt);
+        actions.push_back(std::distance(beginIt, maxIt));
+        offset += sz;
+      }
+      return actions;
+    }
+  }
+
+  // If the ONNX model directly outputs [node, color] (2 scalar values):
+  if (model_output.size() == 2) {
+    actions.push_back(static_cast<int64_t>(std::llround(model_output[0])));
+    actions.push_back(static_cast<int64_t>(std::llround(model_output[1])));
+    return actions;
+  }
+
+  auto max = std::max_element(model_output.begin(), model_output.end());
+  actions.push_back(std::distance(model_output.begin(), max));
+  return actions;
 }
 
 } // namespace MLBridge

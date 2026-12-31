@@ -36,6 +36,7 @@ Ort::Value ONNXModel::getInputValue(llvm::SmallVector<float, 100> &input,
 
   size_t inputTensorSize = std::accumulate(inputDims.begin(), inputDims.end(),
                                            1, std::multiplies<int>());
+  // std::cout<<"InputTensorSize: "<<inputTensorSize<<"Input size: "<<input.size();
   assert(inputTensorSize == input.size());
 
   auto memory_info =
