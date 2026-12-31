@@ -48,7 +48,9 @@
 #define ONNX_MODELRUNNER_ENVIRONMENT_H
 
 #include "MLModelRunner/ONNXModelRunner/agent.h"
+#include <cstdint>
 #include <map>
+#include <vector>
 
 typedef signed Action;
 
@@ -70,7 +72,7 @@ public:
   void resetDone() { done = false; }
 
   /// GetNextAgent returns the name/ID of the next agent to interact with.
-  std::string getNextAgent() { return nextAgent; };
+  std::string getNextAgent() const { return nextAgent; };
 
   /// SetNextAgent sets the name of the next agent to interact with.
   void setNextAgent(std::string name) { nextAgent = name; }
@@ -81,6 +83,17 @@ public:
   /// condition is met. setNextAgent() can be called in this method to set the
   /// next agent to interact with.
   virtual Observation &step(Action action) = 0;
+
+  /// Overload for multi-discrete / vector actions (e.g., [node, color] or
+  /// batch split points). Defaults to forwarding the first element to step(Action).
+  virtual Observation &step(const std::vector<int64_t> &action) {
+    return step(static_cast<Action>(action.empty() ? 0 : action[0]));
+  }
+
+  /// Optional per-agent head sizes when an ONNX model outputs concatenated
+  /// multi-discrete logits. Empty means single argmax (or direct 2-element
+  /// vector if output tensor size == 2).
+  virtual std::vector<size_t> getNextAgentActionHeadSizes() const { return {}; }
 
   /// Reset function returns the initial observation. This method should be
   /// implemented by the user. This method can internally call setNextAgent() to
